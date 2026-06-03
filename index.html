@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>室内攀岩馆管理系统</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0f172a;--card:#1e293b;--border:#334155;--accent:#f97316;--accent2:#fb923c;--text:#f1f5f9;--muted:#94a3b8;--green:#22c55e;--red:#ef4444;--blue:#3b82f6;--yellow:#eab308}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+header{background:linear-gradient(135deg,#1e293b 0%,#0f172a 100%);border-bottom:1px solid var(--border);padding:16px 32px;display:flex;align-items:center;gap:16px}
+header h1{font-size:22px;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--yellow));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+header .logo{font-size:28px}
+nav{display:flex;gap:4px;padding:0 32px;background:var(--card);border-bottom:1px solid var(--border)}
+nav button{background:transparent;border:none;color:var(--muted);padding:12px 20px;cursor:pointer;font-size:14px;font-weight:500;border-bottom:2px solid transparent;transition:all .2s}
+nav button:hover{color:var(--text)}
+nav button.active{color:var(--accent);border-bottom-color:var(--accent)}
+main{padding:24px 32px;max-width:1400px;margin:0 auto}
+.page{display:none}
+.page.active{display:block}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:20px}
+.card h2{font-size:18px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.toolbar{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.btn{padding:8px 16px;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;transition:all .2s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent2)}
+.btn-sm{padding:5px 10px;font-size:12px;border-radius:6px}
+.btn-danger{background:var(--red);color:#fff}
+.btn-danger:hover{opacity:.85}
+.btn-info{background:var(--blue);color:#fff}
+.btn-info:hover{opacity:.85}
+.btn-success{background:var(--green);color:#fff}
+.btn-success:hover{opacity:.85}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:10px 12px;color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border)}
+td{padding:10px 12px;border-bottom:1px solid var(--border)}
+tr:hover td{background:rgba(255,255,255,.03)}
+.badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.badge-v0{background:#86efac;color:#052e16}
+.badge-v1{background:#bef264;color:#1a2e05}
+.badge-v2{background:#fde047;color:#422006}
+.badge-v3{background:#fdba74;color:#431407}
+.badge-v4{background:#f87171;color:#450a0a}
+.badge-v5{background:#c084fc;color:#3b0764}
+.badge-active{background:var(--green);color:#fff}
+.badge-paused{background:var(--yellow);color:#000}
+.badge-open{background:var(--green);color:#fff}
+.badge-closed{background:var(--red);color:#fff}
+.badge-maintenance{background:var(--yellow);color:#000}
+.overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);z-index:100;display:flex;align-items:center;justify-content:center}
+.overlay.hidden{display:none}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;width:480px;max-width:90vw}
+.modal h3{font-size:18px;font-weight:600;margin-bottom:20px}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:13px;color:var(--muted);margin-bottom:5px;font-weight:500}
+.form-group input,.form-group select{width:100%;padding:9px 12px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:14px;outline:none;transition:border .2s}
+.form-group input:focus,.form-group select:focus{border-color:var(--accent)}
+.form-group select option{background:var(--bg);color:var(--text)}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:20px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;text-align:center}
+.stat-card .value{font-size:32px;font-weight:700;color:var(--accent)}
+.stat-card .label{font-size:13px;color:var(--muted);margin-top:4px}
+.dist-bar{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px}
+.dist-bar .bar-bg{flex:1;height:20px;background:var(--bg);border-radius:10px;overflow:hidden}
+.dist-bar .bar-fill{height:100%;border-radius:10px;transition:width .4s}
+.dist-bar .bar-label{width:32px;text-align:right;color:var(--muted);font-size:12px}
+select.filter{padding:7px 12px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;outline:none}
+select.filter:focus{border-color:var(--accent)}
+.empty{text-align:center;padding:40px;color:var(--muted);font-size:14px}
+.toast{position:fixed;top:24px;right:24px;z-index:200;padding:12px 20px;border-radius:10px;font-size:13px;font-weight:500;color:#fff;animation:slideIn .3s;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+@keyframes slideIn{from{transform:translateX(100px);opacity:0}to{transform:translateX(0);opacity:1}}
+</style>
+</head>
+<body>
+<header>
+<span class="logo">🧗</span>
+<h1>室内攀岩馆管理系统</h1>
+</header>
+<nav id="nav">
+<button class="active" data-page="members">会员档案</button>
+<button data-page="routes">路线管理</button>
+<button data-page="ascents">完攀记录</button>
+<button data-page="stats">数据统计</button>
+</nav>
+<main>
+<div id="page-members" class="page active">
+<div class="card">
+<h2>👥 会员档案</h2>
+<div class="toolbar">
+<button class="btn btn-primary" onclick="openMemberModal()">+ 新增会员</button>
+<input type="text" id="member-search" placeholder="搜索昵称/手机..." style="padding:8px 12px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;width:200px;outline:none" oninput="renderMembers()">
+</div>
+<div style="overflow-x:auto">
+<table>
+<thead><tr><th>ID</th><th>昵称</th><th>手机</th><th>技术级别</th><th>状态</th><th>注册时间</th><th>操作</th></tr></thead>
+<tbody id="member-tbody"></tbody>
+</table>
+</div>
+<div id="member-empty" class="empty" style="display:none">暂无会员数据</div>
+</div>
+</div>
+
+<div id="page-routes" class="page">
+<div class="card">
+<h2>🧗 路线管理</h2>
+<div class="toolbar">
+<button class="btn btn-primary" onclick="openRouteModal()">+ 新增路线</button>
+<select class="filter" id="route-filter-status" onchange="renderRoutes()">
+<option value="">全部状态</option><option value="open">开放</option><option value="closed">关闭</option><option value="maintenance">整修</option>
+</select>
+<select class="filter" id="route-filter-diff" onchange="renderRoutes()">
+<option value="">全部难度</option><option value="V0">V0</option><option value="V1">V1</option><option value="V2">V2</option><option value="V3">V3</option><option value="V4">V4</option><option value="V5+">V5+</option>
+</select>
+</div>
+<div style="overflow-x:auto">
+<table>
+<thead><tr><th>ID</th><th>路线编号</th><th>难度</th><th>设置日期</th><th>设置者</th><th>状态</th><th>操作</th></tr></thead>
+<tbody id="route-tbody"></tbody>
+</table>
+</div>
+<div id="route-empty" class="empty" style="display:none">暂无路线数据</div>
+</div>
+</div>
+
+<div id="page-ascents" class="page">
+<div class="card">
+<h2>🏆 完攀记录</h2>
+<div class="toolbar">
+<button class="btn btn-primary" onclick="openAscentModal()">+ 新增完攀</button>
+<select class="filter" id="ascent-filter-member" onchange="renderAscents()"><option value="">全部会员</option></select>
+<select class="filter" id="ascent-filter-route" onchange="renderAscents()"><option value="">全部路线</option></select>
+</div>
+<div style="overflow-x:auto">
+<table>
+<thead><tr><th>ID</th><th>会员</th><th>路线编号</th><th>难度</th><th>完攀日期</th><th>尝试次数</th><th>操作</th></tr></thead>
+<tbody id="ascent-tbody"></tbody>
+</table>
+</div>
+<div id="ascent-empty" class="empty" style="display:none">暂无完攀记录</div>
+</div>
+</div>
+
+<div id="page-stats" class="page">
+<div class="stat-grid" id="stat-overview">
+<div class="stat-card"><div class="value" id="stat-monthly">0</div><div class="label">本月新增完攀</div></div>
+<div class="stat-card"><div class="value" id="stat-members">0</div><div class="label">活跃会员</div></div>
+<div class="stat-card"><div class="value" id="stat-routes">0</div><div class="label">开放路线</div></div>
+<div class="stat-card"><div class="value" id="stat-ascents">0</div><div class="label">总完攀记录</div></div>
+</div>
+<div class="card">
+<h2>📊 路线统计</h2>
+<div class="toolbar">
+<select class="filter" id="stats-route-select" onchange="showRouteStats()"><option value="">选择路线...</option></select>
+</div>
+<div id="route-stats-result"></div>
+</div>
+<div class="card">
+<h2>👤 会员统计</h2>
+<div class="toolbar">
+<select class="filter" id="stats-member-select" onchange="showMemberStats()"><option value="">选择会员...</option></select>
+</div>
+<div id="member-stats-result"></div>
+</div>
+</div>
+</main>
+
+<div id="overlay" class="overlay hidden" onclick="if(event.target===this)closeModal()">
+<div class="modal" id="modal-content"></div>
+</div>
+
+<script>
+const LEVELS=['V0','V1','V2','V3','V4','V5+'];
+const MEMBER_STATUSES=[['active','活跃'],['paused','暂停']];
+const ROUTE_STATUSES=[['open','开放'],['closed','关闭'],['maintenance','整修']];
+
+let members=[],routes=[],ascents=[];
+
+async function api(method,path,body){
+  const opts={method,headers:{'Content-Type':'application/json'}};
+  if(body)opts.body=JSON.stringify(body);
+  const r=await fetch('/api'+path,opts);
+  return r.json();
+}
+
+function toast(msg,type='success'){
+  const d=document.createElement('div');
+  d.className='toast';
+  d.style.background=type==='success'?'var(--green)':type==='error'?'var(--red)':'var(--blue)';
+  d.textContent=msg;
+  document.body.appendChild(d);
+  setTimeout(()=>d.remove(),2500);
+}
+
+function levelBadge(lv){
+  const cls=lv==='V5+'?'badge-v5':'badge-'+lv.toLowerCase();
+  return `<span class="badge ${cls}">${lv}</span>`;
+}
+
+function memberStatusBadge(s){
+  const m=Object.fromEntries(MEMBER_STATUSES);
+  return `<span class="badge badge-${s}">${m[s]||s}</span>`;
+}
+
+function routeStatusBadge(s){
+  const m=Object.fromEntries(ROUTE_STATUSES);
+  return `<span class="badge badge-${s}">${m[s]||s}</span>`;
+}
+
+async function loadMembers(){members=await api('GET','/members');}
+async function loadRoutes(){routes=await api('GET','/routes');}
+async function loadAscents(){ascents=await api('GET','/ascents');}
+
+function renderMembers(){
+  const search=document.getElementById('member-search').value.toLowerCase();
+  const filtered=members.filter(m=>m.nickname.toLowerCase().includes(search)||m.phone.includes(search));
+  const tbody=document.getElementById('member-tbody');
+  const empty=document.getElementById('member-empty');
+  if(!filtered.length){tbody.innerHTML='';empty.style.display='';return;}
+  empty.style.display='none';
+  tbody.innerHTML=filtered.map(m=>`<tr>
+    <td>${m.id}</td><td>${m.nickname}</td><td>${m.phone}</td>
+    <td>${levelBadge(m.level)}</td><td>${memberStatusBadge(m.status)}</td>
+    <td>${m.created_at||''}</td>
+    <td>
+      <button class="btn btn-sm btn-info" onclick='openMemberModal(${JSON.stringify(m)})'>编辑</button>
+      <button class="btn btn-sm btn-danger" onclick="deleteMember(${m.id})">删除</button>
+    </td></tr>`).join('');
+}
+
+function renderRoutes(){
+  const fs=document.getElementById('route-filter-status').value;
+  const fd=document.getElementById('route-filter-diff').value;
+  const filtered=routes.filter(r=>(!fs||r.status===fs)&&(!fd||r.difficulty===fd));
+  const tbody=document.getElementById('route-tbody');
+  const empty=document.getElementById('route-empty');
+  if(!filtered.length){tbody.innerHTML='';empty.style.display='';return;}
+  empty.style.display='none';
+  tbody.innerHTML=filtered.map(r=>`<tr>
+    <td>${r.id}</td><td>${r.route_code}</td><td>${levelBadge(r.difficulty)}</td>
+    <td>${r.set_date}</td><td>${r.setter}</td><td>${routeStatusBadge(r.status)}</td>
+    <td>
+      <button class="btn btn-sm btn-info" onclick='openRouteModal(${JSON.stringify(r)})'>编辑</button>
+      <button class="btn btn-sm btn-danger" onclick="deleteRoute(${r.id})">删除</button>
+    </td></tr>`).join('');
+}
+
+function renderAscents(){
+  const fm=document.getElementById('ascent-filter-member').value;
+  const fr=document.getElementById('ascent-filter-route').value;
+  const filtered=ascents.filter(a=>(!fm||a.member_id==fm)&&(!fr||a.route_id==fr));
+  const tbody=document.getElementById('ascent-tbody');
+  const empty=document.getElementById('ascent-empty');
+  if(!filtered.length){tbody.innerHTML='';empty.style.display='';return;}
+  empty.style.display='none';
+  tbody.innerHTML=filtered.map(a=>`<tr>
+    <td>${a.id}</td><td>${a.nickname}</td><td>${a.route_code}</td>
+    <td>${levelBadge(a.difficulty)}</td><td>${a.ascent_date}</td><td>${a.attempts}</td>
+    <td><button class="btn btn-sm btn-danger" onclick="deleteAscent(${a.id})">删除</button></td>
+    </tr>`).join('');
+}
+
+function populateFilters(){
+  const ms=document.getElementById('ascent-filter-member');
+  const cur1=ms.value;
+  ms.innerHTML='<option value="">全部会员</option>'+members.map(m=>`<option value="${m.id}">${m.nickname}</option>`).join('');
+  ms.value=cur1;
+
+  const rs=document.getElementById('ascent-filter-route');
+  const cur2=rs.value;
+  rs.innerHTML='<option value="">全部路线</option>'+routes.map(r=>`<option value="${r.id}">${r.route_code}</option>`).join('');
+  rs.value=cur2;
+
+  const srs=document.getElementById('stats-route-select');
+  srs.innerHTML='<option value="">选择路线...</option>'+routes.map(r=>`<option value="${r.id}">${r.route_code} (${r.difficulty})</option>`).join('');
+
+  const sms=document.getElementById('stats-member-select');
+  sms.innerHTML='<option value="">选择会员...</option>'+members.map(m=>`<option value="${m.id}">${m.nickname}</option>`).join('');
+}
+
+function openModal(html){
+  document.getElementById('modal-content').innerHTML=html;
+  document.getElementById('overlay').classList.remove('hidden');
+}
+
+function closeModal(){
+  document.getElementById('overlay').classList.add('hidden');
+}
+
+function openMemberModal(m){
+  const isEdit=!!m;
+  openModal(`<h3>${isEdit?'编辑会员':'新增会员'}</h3>
+    <div class="form-group"><label>昵称</label><input id="f-nickname" value="${isEdit?m.nickname:''}"></div>
+    <div class="form-group"><label>手机</label><input id="f-phone" value="${isEdit?m.phone:''}"></div>
+    <div class="form-group"><label>技术级别</label><select id="f-level">${LEVELS.map(l=>`<option value="${l}" ${isEdit&&m.level===l?'selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="form-group"><label>状态</label><select id="f-mstatus">${MEMBER_STATUSES.map(([v,t])=>`<option value="${v}" ${isEdit&&m.status===v?'selected':''}>${t}</option>`).join('')}</select></div>
+    <div class="modal-actions"><button class="btn" style="background:var(--border);color:var(--text)" onclick="closeModal()">取消</button>
+    <button class="btn btn-primary" onclick="saveMember(${isEdit?m.id:0})">保存</button></div>`);
+}
+
+async function saveMember(id){
+  const data={nickname:document.getElementById('f-nickname').value.trim(),
+    phone:document.getElementById('f-phone').value.trim(),
+    level:document.getElementById('f-level').value,
+    status:document.getElementById('f-mstatus').value};
+  if(!data.nickname||!data.phone){toast('请填写昵称和手机','error');return;}
+  if(id){await api('PUT','/members/'+id,data);}else{await api('POST','/members',data);}
+  toast(id?'会员已更新':'会员已添加');
+  closeModal();await loadMembers();renderMembers();populateFilters();refreshStats();
+}
+
+async function deleteMember(id){
+  if(!confirm('确定删除该会员？相关完攀记录也会被删除。'))return;
+  await api('DELETE','/members/'+id);
+  toast('会员已删除');await loadMembers();await loadAscents();renderMembers();renderAscents();populateFilters();refreshStats();
+}
+
+function openRouteModal(r){
+  const isEdit=!!r;
+  openModal(`<h3>${isEdit?'编辑路线':'新增路线'}</h3>
+    <div class="form-group"><label>路线编号</label><input id="f-route-code" value="${isEdit?r.route_code:''}"></div>
+    <div class="form-group"><label>难度</label><select id="f-difficulty">${LEVELS.map(l=>`<option value="${l}" ${isEdit&&r.difficulty===l?'selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="form-group"><label>设置日期</label><input type="date" id="f-set-date" value="${isEdit?r.set_date:new Date().toISOString().slice(0,10)}"></div>
+    <div class="form-group"><label>设置者</label><input id="f-setter" value="${isEdit?r.setter:''}"></div>
+    <div class="form-group"><label>状态</label><select id="f-rstatus">${ROUTE_STATUSES.map(([v,t])=>`<option value="${v}" ${isEdit&&r.status===v?'selected':''}>${t}</option>`).join('')}</select></div>
+    <div class="modal-actions"><button class="btn" style="background:var(--border);color:var(--text)" onclick="closeModal()">取消</button>
+    <button class="btn btn-primary" onclick="saveRoute(${isEdit?r.id:0})">保存</button></div>`);
+}
+
+async function saveRoute(id){
+  const data={route_code:document.getElementById('f-route-code').value.trim(),
+    difficulty:document.getElementById('f-difficulty').value,
+    set_date:document.getElementById('f-set-date').value,
+    setter:document.getElementById('f-setter').value.trim(),
+    status:document.getElementById('f-rstatus').value};
+  if(!data.route_code||!data.setter){toast('请填写路线编号和设置者','error');return;}
+  if(id){await api('PUT','/routes/'+id,data);}else{await api('POST','/routes',data);}
+  toast(id?'路线已更新':'路线已添加');
+  closeModal();await loadRoutes();renderRoutes();populateFilters();refreshStats();
+}
+
+async function deleteRoute(id){
+  if(!confirm('确定删除该路线？相关完攀记录也会被删除。'))return;
+  await api('DELETE','/routes/'+id);
+  toast('路线已删除');await loadRoutes();await loadAscents();renderRoutes();renderAscents();populateFilters();refreshStats();
+}
+
+function openAscentModal(){
+  openModal(`<h3>新增完攀记录</h3>
+    <div class="form-group"><label>会员</label><select id="f-ascent-member">${members.filter(m=>m.status==='active').map(m=>`<option value="${m.id}">${m.nickname} (${m.level})</option>`).join('')}</select></div>
+    <div class="form-group"><label>路线</label><select id="f-ascent-route">${routes.filter(r=>r.status==='open').map(r=>`<option value="${r.id}">${r.route_code} (${r.difficulty})</option>`).join('')}</select></div>
+    <div class="form-group"><label>完攀日期</label><input type="date" id="f-ascent-date" value="${new Date().toISOString().slice(0,10)}"></div>
+    <div class="form-group"><label>尝试次数</label><input type="number" id="f-attempts" value="1" min="1"></div>
+    <div class="modal-actions"><button class="btn" style="background:var(--border);color:var(--text)" onclick="closeModal()">取消</button>
+    <button class="btn btn-primary" onclick="saveAscent()">保存</button></div>`);
+}
+
+async function saveAscent(){
+  const data={member_id:parseInt(document.getElementById('f-ascent-member').value),
+    route_id:parseInt(document.getElementById('f-ascent-route').value),
+    ascent_date:document.getElementById('f-ascent-date').value,
+    attempts:parseInt(document.getElementById('f-attempts').value)||1};
+  try{
+    await api('POST','/ascents',data);
+    toast('完攀记录已添加');
+    closeModal();await loadAscents();renderAscents();refreshStats();
+  }catch(e){toast('添加失败，可能该会员已有此路线记录','error');}
+}
+
+async function deleteAscent(id){
+  if(!confirm('确定删除该完攀记录？'))return;
+  await api('DELETE','/ascents/'+id);
+  toast('完攀记录已删除');await loadAscents();renderAscents();refreshStats();
+}
+
+async function showRouteStats(){
+  const rid=document.getElementById('stats-route-select').value;
+  const el=document.getElementById('route-stats-result');
+  if(!rid){el.innerHTML='';return;}
+  const s=await api('GET','/stats/route?route_id='+rid);
+  const r=routes.find(x=>x.id==rid);
+  el.innerHTML=`<div style="display:flex;gap:40px;align-items:center;flex-wrap:wrap">
+    <div><div style="font-size:36px;font-weight:700;color:var(--accent)">${s.climber_count}</div><div style="color:var(--muted);font-size:13px">完攀人数</div></div>
+    <div><div style="font-size:36px;font-weight:700;color:var(--yellow)">${s.avg_attempts||0}</div><div style="color:var(--muted);font-size:13px">平均尝试次数</div></div>
+    <div><div style="font-size:18px;font-weight:600">${r?r.route_code:''}</div><div style="color:var(--muted);font-size:13px">${r?r.difficulty:''}</div></div>
+  </div>`;
+}
+
+async function showMemberStats(){
+  const mid=document.getElementById('stats-member-select').value;
+  const el=document.getElementById('member-stats-result');
+  if(!mid){el.innerHTML='';return;}
+  const s=await api('GET','/stats/member?member_id='+mid);
+  const m=members.find(x=>x.id==mid);
+  const maxCount=Math.max(...s.distribution.map(d=>d.count),1);
+  const colors={V0:'#22c55e',V1:'#84cc16',V2:'#eab308',V3:'#f97316',V4:'#ef4444','V5+':'#a855f7'};
+  el.innerHTML=`<div style="margin-bottom:12px"><span style="font-size:28px;font-weight:700;color:var(--accent)">${s.total}</span> <span style="color:var(--muted)">条完攀记录</span> — <span style="font-weight:600">${m?m.nickname:''}</span></div>
+    ${LEVELS.map(lv=>{
+      const d=s.distribution.find(x=>x.difficulty===lv);
+      const c=d?d.count:0;
+      const pct=Math.round(c/maxCount*100);
+      return `<div class="dist-bar"><span style="width:40px">${lv}</span><div class="bar-bg"><div class="bar-fill" style="width:${pct}%;background:${colors[lv]}"></div></div><span class="bar-label">${c}</span></div>`;
+    }).join('')}`;
+}
+
+async function refreshStats(){
+  const m=await api('GET','/stats/monthly');
+  document.getElementById('stat-monthly').textContent=m.monthly_count;
+  document.getElementById('stat-members').textContent=members.filter(x=>x.status==='active').length;
+  document.getElementById('stat-routes').textContent=routes.filter(x=>x.status==='open').length;
+  document.getElementById('stat-ascents').textContent=ascents.length;
+}
+
+document.getElementById('nav').addEventListener('click',e=>{
+  if(e.target.tagName!=='BUTTON')return;
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.remove('active'));
+  e.target.classList.add('active');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+e.target.dataset.page).classList.add('active');
+});
+
+async function init(){
+  await Promise.all([loadMembers(),loadRoutes(),loadAscents()]);
+  renderMembers();renderRoutes();renderAscents();populateFilters();refreshStats();
+}
+
+init();
+</script>
+</body>
+</html>
